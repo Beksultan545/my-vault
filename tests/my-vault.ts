@@ -1,11 +1,11 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
-import { createMint, getAccount, getMint } from "@solana/spl-token";
+import { createAccount, createMint, getAccount, getMint, mintTo } from "@solana/spl-token";
 import { Keypair, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import { assert } from "chai";
 import { MyVault } from "../target/types/my_vault";
 
-describe("8-апта: қорап пен карточка", () => {
+describe("Liquidity Vault", () => {
   const provider = anchor.AnchorProvider.env();
   anchor.setProvider(provider);
 
@@ -18,6 +18,8 @@ describe("8-апта: қорап пен карточка", () => {
   let vaultState: PublicKey;
   let shareMint: PublicKey;
   let tokenVault: PublicKey;
+  const wallets = new Map<Keypair, { tokens: PublicKey; shares: PublicKey }>();
+  const UNIT = 1_000_000;
 
   const pda = (...seeds: Buffer[]) =>
     PublicKey.findProgramAddressSync(seeds, program.programId)[0];
@@ -29,6 +31,18 @@ describe("8-апта: қорап пен карточка", () => {
     program.methods
       .createUserCard()
       .accountsPartial({ user: user.publicKey, vaultState })
+      .signers([user])
+      .rpc();
+
+  const deposit = (user: Keypair, amount: number) =>
+    program.methods
+      .deposit(new anchor.BN(amount))
+      .accountsPartial({
+        user: user.publicKey,
+        vaultState,
+        userTokens: wallets.get(user)!.tokens,
+        userShares: wallets.get(user)!.shares,
+      })
       .signers([user])
       .rpc();
 
@@ -51,7 +65,7 @@ describe("8-апта: қорап пен карточка", () => {
     tokenVault = pda(Buffer.from("tokens"), vaultState.toBuffer());
   });
 
-  it("робот қорап жасайды", async () => {
+  it("8-апта: робот қорап жасайды", async () => {
     await program.methods
       .initializeVault()
       .accountsPartial({ admin: admin.publicKey, tokenMint })
@@ -69,7 +83,7 @@ describe("8-апта: қорап пен карточка", () => {
     assert.ok(box.owner.equals(vaultState), "қорапты робот басқаруы керек");
   });
 
-  it("әр баланың өз карточкасы бар", async () => {
+  it("8-апта: әр баланың өз карточкасы бар", async () => {
     for (const user of [userA, userB]) {
       await openCard(user);
       const card = await program.account.userCard.fetch(cardOf(user.publicKey));
@@ -80,7 +94,7 @@ describe("8-апта: қорап пен карточка", () => {
     assert.notOk(cardOf(userA.publicKey).equals(cardOf(userB.publicKey)));
   });
 
-  it("бір балаға екінші карточка берілмейді", async () => {
+  it("8-апта: бір балаға екінші карточка берілмейді", async () => {
     let message = "";
     try {
       await openCard(userA);
@@ -88,5 +102,36 @@ describe("8-апта: қорап пен карточка", () => {
       message = String(e);
     }
     assert.include(message, "already in use");
+  });
+
+  it("9-апта: екі бала тиын салып, үлес алады", async () => {
+    for (const [user, amount] of [[userA, 100], [userB, 50]] as [Keypair, number][]) {
+      const tokens = await createAccount(provider.connection, admin, tokenMint, user.publicKey);
+      const shares = await createAccount(provider.connection, admin, shareMint, user.publicKey);
+      await mintTo(provider.connection, admin, tokenMint, tokens, admin, 1000 * UNIT);
+      wallets.set(user, { tokens, shares });
+
+      await deposit(user, amount * UNIT);
+
+      const got = await getAccount(provider.connection, shares);
+      assert.equal(Number(got.amount), amount * UNIT);
+      const card = await program.account.userCard.fetch(cardOf(user.publicKey));
+      assert.equal(card.deposited.toNumber(), amount * UNIT);
+    }
+
+    const vault = await program.account.vaultState.fetch(vaultState);
+    assert.equal(vault.totalTokens.toNumber(), 150 * UNIT);
+    const box = await getAccount(provider.connection, tokenVault);
+    assert.equal(Number(box.amount), 150 * UNIT);
+  });
+
+  it("9-апта: нөл тиын салуға болмайды", async () => {
+    let message = "";
+    try {
+      await deposit(userA, 0);
+    } catch (e) {
+      message = String(e);
+    }
+    assert.include(message, "ZeroAmount");
   });
 });

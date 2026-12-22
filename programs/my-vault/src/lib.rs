@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use anchor_spl::token::{Mint, Token, TokenAccount};
+use anchor_spl::token::{self, Mint, MintTo, Token, TokenAccount, Transfer};
 
 declare_id!("Aa8Ke2b7kmjTurhDeVpKDcu9svWQyLx4bsSqmxeAPhhV");
 
@@ -26,6 +26,73 @@ pub mod my_vault {
         card.bump = ctx.bumps.user_card;
         Ok(())
     }
+
+    pub fn deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
+        require!(amount > 0, VaultError::ZeroAmount);
+
+        // 1. Неше үлес қағазы тиесілі екенін санаймыз
+        let shares = shares_for_deposit(
+            amount,
+            ctx.accounts.share_mint.supply,
+            ctx.accounts.vault_state.total_tokens,
+        )?;
+        require!(shares > 0, VaultError::AmountTooSmall);
+
+        // 2. Тиын баладан қорапқа өтеді, бала өзі қол қояды
+        token::transfer(
+            CpiContext::new(
+                ctx.accounts.token_program.to_account_info(),
+                Transfer {
+                    from: ctx.accounts.user_tokens.to_account_info(),
+                    to: ctx.accounts.token_vault.to_account_info(),
+                    authority: ctx.accounts.user.to_account_info(),
+                },
+            ),
+            amount,
+        )?;
+
+        // 3. Робот үлес қағазын басады, vault_state атынан қол қояды
+        let token_mint = ctx.accounts.vault_state.token_mint;
+        let bump = [ctx.accounts.vault_state.bump];
+        let seeds: &[&[u8]] = &[b"vault", token_mint.as_ref(), &bump];
+        token::mint_to(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.to_account_info(),
+                MintTo {
+                    mint: ctx.accounts.share_mint.to_account_info(),
+                    to: ctx.accounts.user_shares.to_account_info(),
+                    authority: ctx.accounts.vault_state.to_account_info(),
+                },
+                &[seeds],
+            ),
+            shares,
+        )?;
+
+        // 4. Есепті жаңартамыз
+        let vault = &mut ctx.accounts.vault_state;
+        vault.total_tokens = vault
+            .total_tokens
+            .checked_add(amount)
+            .ok_or(VaultError::MathOverflow)?;
+        let card = &mut ctx.accounts.user_card;
+        card.deposited = card
+            .deposited
+            .checked_add(amount)
+            .ok_or(VaultError::MathOverflow)?;
+        Ok(())
+    }
+}
+
+// Бірінші салушы: үлес = тиын. Кейінгілер: тиын * барлық үлес / барлық тиын
+fn shares_for_deposit(amount: u64, total_shares: u64, total_tokens: u64) -> Result<u64> {
+    if total_shares == 0 {
+        return Ok(amount);
+    }
+    let shares = (amount as u128)
+        .checked_mul(total_shares as u128)
+        .and_then(|x| x.checked_div(total_tokens as u128))
+        .ok_or(VaultError::MathOverflow)?;
+    u64::try_from(shares).map_err(|_| error!(VaultError::MathOverflow))
 }
 
 #[derive(Accounts)]
@@ -87,6 +154,35 @@ pub struct CreateUserCard<'info> {
     pub system_program: Program<'info, System>,
 }
 
+#[derive(Accounts)]
+pub struct Deposit<'info> {
+    pub user: Signer<'info>,
+
+    #[account(mut, has_one = token_vault, has_one = share_mint)]
+    pub vault_state: Account<'info, VaultState>,
+
+    #[account(
+        mut,
+        seeds = [b"card", vault_state.key().as_ref(), user.key().as_ref()],
+        bump = user_card.bump
+    )]
+    pub user_card: Account<'info, UserCard>,
+
+    #[account(mut)]
+    pub token_vault: Account<'info, TokenAccount>,
+
+    #[account(mut)]
+    pub share_mint: Account<'info, Mint>,
+
+    #[account(mut, token::mint = vault_state.token_mint, token::authority = user)]
+    pub user_tokens: Account<'info, TokenAccount>,
+
+    #[account(mut, token::mint = share_mint, token::authority = user)]
+    pub user_shares: Account<'info, TokenAccount>,
+
+    pub token_program: Program<'info, Token>,
+}
+
 #[account]
 #[derive(InitSpace)]
 pub struct VaultState {
@@ -105,4 +201,30 @@ pub struct UserCard {
     pub owner: Pubkey,
     pub deposited: u64,
     pub bump: u8,
+}
+
+#[error_code]
+pub enum VaultError {
+    #[msg("Нөл тиын салуға болмайды")]
+    ZeroAmount,
+    #[msg("Сома тым аз, бір үлеске де жетпейді")]
+    AmountTooSmall,
+    #[msg("Сан тым үлкен")]
+    MathOverflow,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn first_deposit_is_one_to_one() {
+        assert_eq!(shares_for_deposit(100, 0, 0).unwrap(), 100);
+    }
+
+    // Методичкадағы мысал: 1000 үлес, 1100 тиын, 110 тиын салсақ, 100 үлес аламыз
+    #[test]
+    fn late_deposit_gets_fewer_shares() {
+        assert_eq!(shares_for_deposit(110, 1000, 1100).unwrap(), 100);
+    }
 }
