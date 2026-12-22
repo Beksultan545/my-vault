@@ -108,3 +108,23 @@ Devnet-ке жүктеу үшін SBPF v3 үлгісі керек, команд�
 
 **Көпжасар Бексұлтан** – жобаны құрастыру, жергілікті тесттер, devnet-ке жүктеу және толық сценарийді іске қосу.
 
+
+## Веб-интерфейс (14-апта)
+
+Phantom немесе Solflare әмиянымен жұмыс істейді. «Пайдаланушы» бетінде баланс, салу, алу, «Әкімші» бетінде айырбас, позиция ашу, комиссия жинау, жабу бар.
+
+    cd app
+    yarn install
+    yarn dev --host
+
+Сайт: http://localhost:5173 (әмиянда Solana Devnet таңдалуы керек). Сынақ токенін жіберу: `node scripts/faucet.cjs АДРЕС`.
+
+Сайт арқылы жасалған транзакциялар:
+
+- [Салу](https://explorer.solana.com/tx/57wGBZAUxpWWUxLvST1q3vUJGVtCL1reAyKSfR9uioFV8fG9LqfbJhen7fAfNNbXArwGEgsiy8rAEVc6FnY3fMea?cluster=devnet)
+- [Алу](https://explorer.solana.com/tx/46KoRaWDSN3wfTsbaiSeUzyBxJaER1LH8mRo3WK4c74uYw8rX1J6YixRBYHG3iuCkHuAx1venAMuwFQNXeLi7Bqd?cluster=devnet)
+- [Айырбас](https://explorer.solana.com/tx/55Af2E8qF2Nko936MhNCe8PsFr3b7oLVcTPVNADHZ4aHSXBRHfha8HAJpZ22wcuNay9g2dxnQts1yfMqxYX58DcM?cluster=devnet)
+- [Позиция ашу](https://explorer.solana.com/tx/2XeaUWMbFYeGDwe2yqKenDuPrr3VRSj88rCbyp1ymiSPa2CjEVsiw1WSBWHwkgquZTx9LQ5doSHCiGvJ27nMgPsX?cluster=devnet)
+- [Комиссия жинау](https://explorer.solana.com/tx/MD1NKF7mGThmxM8nLPP8NJxR4bszinYpzgH1z5eg7L9EXWxKcUVA2KACWSxYau87UomAonGcQbqnVWDFSUjPPyL?cluster=devnet)
+- [Позицияны жабу](https://explorer.solana.com/tx/53CuQKpitaTcFyoJcU8dTHKQx51diJCRaYT6CXgQhWSnHWG4BkQapzkMKyrYdiH9hqZKWk42Kjf8gVisiCQa72rp?cluster=devnet)
+- [Кері айырбас](https://explorer.solana.com/tx/FC5wyj3dmEyNrM8kHQumaVCYWrH3gG1m5eRUGoPkzJXofQYZkpWBfwSFFRDtU5hyqxCSWmk5dBTfdotznqWPcr3?cluster=devnet)
