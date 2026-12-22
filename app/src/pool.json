@@ -1,0 +1,22 @@
+{
+  "tokenA": "6iq4LaqsjPJRz27gN9m5PrqAvjdM5GZwa1teGAJswMXd",
+  "tokenB": "EC88Jr9HsSH8PXkoDdBwsAfM8ZCZPnUUdGSDjCz5jXw9",
+  "tokenAMinted": true,
+  "tokenBMinted": true,
+  "pool": "9Q1D2moR4uVhEGsddGt143w1bA3bMe9JbnN68tKdw4sH",
+  "poolTx": "2qqSUeZxGdrzpvUVQngCNomcBH95XPQck8WktAYvm3T7wNcgkzUnjppEsECavqv9VG1u4x2qkEWyJzKgoiWizqQx",
+  "poolVaultA": "BHc73UvSCpAFmDuPJ2h7N1oUYZVoVp6Qwub4K2EkgCmC",
+  "poolVaultB": "5MM7ZgpN2QcnGfn67FKJczR5AhJkZbDkL2Bi6o95yemd",
+  "observation": "4txdaR5BNq1NTrqcFnmgC6CR7DCQkKKs7RHLaARXjBi1",
+  "bitmap": "AuaHh9pfeQC9TseqpQkkmX4tvNZpg6L5Zz2LbXJnh4u9",
+  "ammConfig": "CD4aJtX11cqTCAc83nxSPkkh5JW2yjD6uwHeovjqQ1qu",
+  "tickSpacing": 60,
+  "position": "BhVZzJfxj74R5JwjroRS78vRACNvrUyRipi6YqJjtfB8",
+  "positionNft": "3AuAta8zesVjgJYK7bjqAYdBx6ee8iKuoNknE43bZBSn",
+  "positionTx": "3XjktkihSd6Cp7pHu4AcpzDb1V8DZ87s1KBvvJjaYwuHN8k81ozqHXc4pxLcbGjup7R5rfFpvGHrjTRwNkUoAQG5",
+  "tickLower": -1080,
+  "tickUpper": 960,
+  "priceAtOpen": 1,
+  "priceLower": 0.8976324433094303,
+  "priceUpper": 1.1007537807153556
+}
