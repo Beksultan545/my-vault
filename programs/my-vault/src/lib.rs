@@ -1,6 +1,9 @@
 use anchor_lang::prelude::*;
 use anchor_spl::token::{self, Burn, Mint, MintTo, Token, TokenAccount, Transfer};
 
+pub mod raydium;
+use raydium::*;
+
 declare_id!("Aa8Ke2b7kmjTurhDeVpKDcu9svWQyLx4bsSqmxeAPhhV");
 
 #[program]
@@ -29,6 +32,7 @@ pub mod my_vault {
 
     pub fn deposit(ctx: Context<Deposit>, amount: u64) -> Result<()> {
         require!(amount > 0, VaultError::ZeroAmount);
+        require!(ctx.accounts.vault_state.is_home(), VaultError::FundsBusy);
 
         // 1. Неше үлес қағазы тиесілі екенін санаймыз
         let shares = shares_for_deposit(
@@ -84,6 +88,7 @@ pub mod my_vault {
 
     pub fn withdraw(ctx: Context<Withdraw>, shares: u64) -> Result<()> {
         require!(shares > 0, VaultError::ZeroAmount);
+        require!(ctx.accounts.vault_state.is_home(), VaultError::FundsBusy);
 
         // 1. Неше тиын тиесілі екенін санаймыз
         let amount = tokens_for_withdraw(
@@ -130,6 +135,40 @@ pub mod my_vault {
             .checked_sub(amount)
             .ok_or(VaultError::MathOverflow)?;
         Ok(())
+    }
+
+    // 12-апта
+    pub fn connect_pool(ctx: Context<ConnectPool>) -> Result<()> {
+        raydium::connect_pool(ctx)
+    }
+
+    pub fn swap<'info>(
+        ctx: Context<'_, '_, '_, 'info, Swap<'info>>,
+        amount_in: u64,
+        min_amount_out: u64,
+        a_to_b: bool,
+    ) -> Result<()> {
+        raydium::swap(ctx, amount_in, min_amount_out, a_to_b)
+    }
+
+    // 13-апта
+    pub fn open_position(
+        ctx: Context<OpenPosition>,
+        tick_lower: i32,
+        tick_upper: i32,
+        liquidity: u128,
+        max_a: u64,
+        max_b: u64,
+    ) -> Result<()> {
+        raydium::open_position(ctx, tick_lower, tick_upper, liquidity, max_a, max_b)
+    }
+
+    pub fn collect_fees(ctx: Context<ManagePosition>) -> Result<()> {
+        raydium::collect_fees(ctx)
+    }
+
+    pub fn close_position(ctx: Context<ManagePosition>, min_a: u64, min_b: u64) -> Result<()> {
+        raydium::close_position(ctx, min_a, min_b)
     }
 }
 
@@ -273,6 +312,19 @@ pub struct VaultState {
     pub token_vault: Pubkey,
     pub total_tokens: u64,
     pub bump: u8,
+    // 12–13 апталар: Raydium
+    pub pool: Pubkey,
+    pub token_mint_b: Pubkey,
+    pub token_vault_b: Pubkey,
+    pub total_tokens_b: u64,
+    pub position_nft: Pubkey,
+}
+
+impl VaultState {
+    // Тиынның бәрі үйде ме? Дүкенде жүрсе, салу мен алу күте тұрады.
+    pub fn is_home(&self) -> bool {
+        self.total_tokens_b == 0 && self.position_nft == Pubkey::default()
+    }
 }
 
 #[account]
@@ -292,6 +344,14 @@ pub enum VaultError {
     AmountTooSmall,
     #[msg("Сан тым үлкен")]
     MathOverflow,
+    #[msg("Тиын қазір дүкенде, бастық оны қайтарғанша күтіңіз")]
+    FundsBusy,
+    #[msg("Бұл басқа дүкен")]
+    WrongPool,
+    #[msg("Позиция ашық тұр")]
+    PositionAlreadyOpen,
+    #[msg("Ашық позиция жоқ")]
+    NoPosition,
 }
 
 #[cfg(test)]
