@@ -1,5 +1,5 @@
 use anchor_lang::prelude::*;
-use anchor_spl::token::{self, Mint, MintTo, Token, TokenAccount, Transfer};
+use anchor_spl::token::{self, Burn, Mint, MintTo, Token, TokenAccount, Transfer};
 
 declare_id!("Aa8Ke2b7kmjTurhDeVpKDcu9svWQyLx4bsSqmxeAPhhV");
 
@@ -81,6 +81,56 @@ pub mod my_vault {
             .ok_or(VaultError::MathOverflow)?;
         Ok(())
     }
+
+    pub fn withdraw(ctx: Context<Withdraw>, shares: u64) -> Result<()> {
+        require!(shares > 0, VaultError::ZeroAmount);
+
+        // 1. Неше тиын тиесілі екенін санаймыз
+        let amount = tokens_for_withdraw(
+            shares,
+            ctx.accounts.share_mint.supply,
+            ctx.accounts.vault_state.total_tokens,
+        )?;
+        require!(amount > 0, VaultError::AmountTooSmall);
+
+        // 2. Үлес қағазын жыртамыз, бала өзі қол қояды
+        token::burn(
+            CpiContext::new(
+                ctx.accounts.token_program.to_account_info(),
+                Burn {
+                    mint: ctx.accounts.share_mint.to_account_info(),
+                    from: ctx.accounts.user_shares.to_account_info(),
+                    authority: ctx.accounts.user.to_account_info(),
+                },
+            ),
+            shares,
+        )?;
+
+        // 3. Тиын қораптан балаға өтеді, робот vault_state атынан қол қояды
+        let token_mint = ctx.accounts.vault_state.token_mint;
+        let bump = [ctx.accounts.vault_state.bump];
+        let seeds: &[&[u8]] = &[b"vault", token_mint.as_ref(), &bump];
+        token::transfer(
+            CpiContext::new_with_signer(
+                ctx.accounts.token_program.to_account_info(),
+                Transfer {
+                    from: ctx.accounts.token_vault.to_account_info(),
+                    to: ctx.accounts.user_tokens.to_account_info(),
+                    authority: ctx.accounts.vault_state.to_account_info(),
+                },
+                &[seeds],
+            ),
+            amount,
+        )?;
+
+        // 4. Есепті жаңартамыз
+        let vault = &mut ctx.accounts.vault_state;
+        vault.total_tokens = vault
+            .total_tokens
+            .checked_sub(amount)
+            .ok_or(VaultError::MathOverflow)?;
+        Ok(())
+    }
 }
 
 // Бірінші салушы: үлес = тиын. Кейінгілер: тиын * барлық үлес / барлық тиын
@@ -93,6 +143,15 @@ fn shares_for_deposit(amount: u64, total_shares: u64, total_tokens: u64) -> Resu
         .and_then(|x| x.checked_div(total_tokens as u128))
         .ok_or(VaultError::MathOverflow)?;
     u64::try_from(shares).map_err(|_| error!(VaultError::MathOverflow))
+}
+
+// Қайтару: үлес * барлық тиын / барлық үлес
+fn tokens_for_withdraw(shares: u64, total_shares: u64, total_tokens: u64) -> Result<u64> {
+    let amount = (shares as u128)
+        .checked_mul(total_tokens as u128)
+        .and_then(|x| x.checked_div(total_shares as u128))
+        .ok_or(VaultError::MathOverflow)?;
+    u64::try_from(amount).map_err(|_| error!(VaultError::MathOverflow))
 }
 
 #[derive(Accounts)]
@@ -183,6 +242,28 @@ pub struct Deposit<'info> {
     pub token_program: Program<'info, Token>,
 }
 
+#[derive(Accounts)]
+pub struct Withdraw<'info> {
+    pub user: Signer<'info>,
+
+    #[account(mut, has_one = token_vault, has_one = share_mint)]
+    pub vault_state: Account<'info, VaultState>,
+
+    #[account(mut)]
+    pub token_vault: Account<'info, TokenAccount>,
+
+    #[account(mut)]
+    pub share_mint: Account<'info, Mint>,
+
+    #[account(mut, token::mint = vault_state.token_mint, token::authority = user)]
+    pub user_tokens: Account<'info, TokenAccount>,
+
+    #[account(mut, token::mint = share_mint, token::authority = user)]
+    pub user_shares: Account<'info, TokenAccount>,
+
+    pub token_program: Program<'info, Token>,
+}
+
 #[account]
 #[derive(InitSpace)]
 pub struct VaultState {
@@ -205,7 +286,7 @@ pub struct UserCard {
 
 #[error_code]
 pub enum VaultError {
-    #[msg("Нөл тиын салуға болмайды")]
+    #[msg("Нөл санын беруге болмайды")]
     ZeroAmount,
     #[msg("Сома тым аз, бір үлеске де жетпейді")]
     AmountTooSmall,
@@ -226,5 +307,11 @@ mod tests {
     #[test]
     fn late_deposit_gets_fewer_shares() {
         assert_eq!(shares_for_deposit(110, 1000, 1100).unwrap(), 100);
+    }
+
+    // Қорап табыс тапқан соң 100 үлеске 110 тиын қайтады
+    #[test]
+    fn withdraw_includes_profit() {
+        assert_eq!(tokens_for_withdraw(100, 1000, 1100).unwrap(), 110);
     }
 }

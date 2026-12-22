@@ -1,6 +1,6 @@
 import * as anchor from "@coral-xyz/anchor";
 import { Program } from "@coral-xyz/anchor";
-import { createAccount, createMint, getAccount, getMint, mintTo } from "@solana/spl-token";
+import { createAccount, createMint, getAccount, getMint, mintTo, transfer } from "@solana/spl-token";
 import { Keypair, PublicKey, SystemProgram, Transaction } from "@solana/web3.js";
 import { assert } from "chai";
 import { MyVault } from "../target/types/my_vault";
@@ -45,6 +45,27 @@ describe("Liquidity Vault", () => {
       })
       .signers([user])
       .rpc();
+
+  const withdraw = (user: Keypair, shares: number) =>
+    program.methods
+      .withdraw(new anchor.BN(shares))
+      .accountsPartial({
+        user: user.publicKey,
+        vaultState,
+        userTokens: wallets.get(user)!.tokens,
+        userShares: wallets.get(user)!.shares,
+      })
+      .signers([user])
+      .rpc();
+
+  const errorOf = async (action: () => Promise<unknown>) => {
+    try {
+      await action();
+    } catch (e) {
+      return String(e);
+    }
+    return "қате шықпады";
+  };
 
   before(async () => {
     const tx = new Transaction();
@@ -133,5 +154,40 @@ describe("Liquidity Vault", () => {
       message = String(e);
     }
     assert.include(message, "ZeroAmount");
+  });
+
+  it("10-апта: A 40 үлес қайтарып, 40 тиын алады", async () => {
+    await withdraw(userA, 40 * UNIT);
+
+    const { tokens, shares } = wallets.get(userA)!;
+    assert.equal(Number((await getAccount(provider.connection, tokens)).amount), 940 * UNIT);
+    assert.equal(Number((await getAccount(provider.connection, shares)).amount), 60 * UNIT);
+    const vault = await program.account.vaultState.fetch(vaultState);
+    assert.equal(vault.totalTokens.toNumber(), 110 * UNIT);
+  });
+
+  it("10-апта: B бәрін қайтарып алады", async () => {
+    await withdraw(userB, 50 * UNIT);
+
+    const { tokens, shares } = wallets.get(userB)!;
+    assert.equal(Number((await getAccount(provider.connection, tokens)).amount), 1000 * UNIT);
+    assert.equal(Number((await getAccount(provider.connection, shares)).amount), 0);
+    const box = await getAccount(provider.connection, tokenVault);
+    assert.equal(Number(box.amount), 60 * UNIT);
+  });
+
+  it("10-апта: нөл немесе өзінде жоқ үлесті қайтара алмайды", async () => {
+    assert.include(await errorOf(() => withdraw(userA, 0)), "ZeroAmount");
+    assert.include(await errorOf(() => withdraw(userA, 61 * UNIT)), "insufficient funds");
+  });
+
+  it("10-апта: бастық қораптан тиын ала алмайды", async () => {
+    const adminTokens = await createAccount(provider.connection, admin, tokenMint, admin.publicKey);
+    const message = await errorOf(() =>
+      transfer(provider.connection, admin, tokenVault, adminTokens, admin, 1)
+    );
+    assert.include(message, "owner does not match");
+    const box = await getAccount(provider.connection, tokenVault);
+    assert.equal(Number(box.amount), 60 * UNIT);
   });
 });
