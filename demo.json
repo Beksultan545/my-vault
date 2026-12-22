@@ -1,0 +1,113 @@
+{
+  "steps": {
+    "vault": {
+      "tx": "3Yx4y3xt1YE2n8h8Qq7XDgqvR9iTB2Bs7xJPh1cRxKCtTGiFNiY2hhH7wAgeEkaUsFfPoM2fLX2qfTwbcuyHYnZP",
+      "err": null
+    },
+    "card": {
+      "tx": "4Dbspyoaduvq2SP3UxGfTeAjR9tZSbHgZTT6qx6JNm7jv5phrqEeuEJmRYP8CHpkBx1MsPNT8abQFA1FSCxaSUxh",
+      "err": null
+    },
+    "deposit": {
+      "tx": "3xzALMRwZGGhisyJiU4tFYMMv5tv8H3HJXAc5F4erBP9g6PaswJt1qGcxpYygKsrHywUg2Zqw7pVJnKWe9qL7Mt7",
+      "err": null
+    },
+    "withdraw": {
+      "tx": "3DFkjTJ6Nx3cpYppoxN3Y9bGLPWdMT1utQkpzitk1se4AJfiuPkcKXBa8YL8GgqiJBnnnoYu4j4BRhKXc9ycPB3G",
+      "err": null
+    },
+    "connect": {
+      "tx": "4qrx6ZYcEKNwPHCEJaC8NN2qQCWvrBMUrMos6DXZ6wy7PAMNk2G9jAiZSyzKaAwtKztNC1xtR6GmsNNzmheoMtWb",
+      "err": null
+    },
+    "swap": {
+      "tx": "51ru1LwAU26UYoQgUq9EQ5VHzzRt84Y7G3gDZQHiqG9Lhe4JkF7ZsshHdKb3DM2nD3EQ1yN7FV8GxKK69Zyvux9E",
+      "amountIn": "450.000000",
+      "expected": "447.932726",
+      "min": "443.453398",
+      "priceBefore": 1,
+      "priceAfter": 0.9958060294013661
+    },
+    "slippage": {
+      "tx": "3e2zuhnwWXV7wgA1e5BycpW4TBxYqtVk535kXa5qSVcGkCJ4C7Hpev2yPmjhcm3a19qkbwFhUMM3Nu9JWhKARYtA",
+      "expected": "9.932701",
+      "min": "19.865402",
+      "error": "{\"InstructionError\":[1,{\"Custom\":6018}]}"
+    },
+    "open1": {
+      "tx": "5FybF3CYyCsfwr41UteDLdVQicvxUhoJzM2BzMFJaJpmQgoKG5Qkvav7fU2CbTqkeex3ifdqjr9e57xM1E2T2wN2",
+      "tickLower": -540,
+      "tickUpper": 420,
+      "nft": "8mCfANkAXZRjtRg5rmEPzuWTS4JnkApXT6BQAYZ5QXx5",
+      "price": 0.9958060294013661,
+      "priceLower": 0.9474346644014195,
+      "priceUpper": 1.0428922888206464,
+      "putA": "409.373522",
+      "putB": "438.974072"
+    },
+    "trades": {
+      "tx": "519bSBSSEu2e3Dqzrqm9X2dFRsDXWZ5bEZyTU72so1MaiL6JXmQ37kkRddjsdavQej5Q2kHMM33vJ8F8NkUa6J3y",
+      "err": null
+    },
+    "collect": {
+      "tx": "4Hbj4j9Jjhj5SYaZNab5Cy3E6zyJ5jVKFsiXv9QcRjNc7xTcVsdTqGt1VMcAy9FuS3iYR8z7qepcPMmD3vQoZFsw",
+      "feesA": "0.162438",
+      "feesB": "0.162438"
+    },
+    "push": {
+      "tx": "4kGVgVStDPDYP4RbgQxLkqp27bqmnMV62EZRHGFw88BG9dA8oiPaoa234DKJ5ASD5Cz16qof2KL14bJ1t5yTMdMr",
+      "priceBefore": 0.995878868492869,
+      "priceAfter": 0.9462782214509351,
+      "priceLower": 0.9474346644014195
+    },
+    "close1": {
+      "tx": "4hkmG67RA4R2chGysPCyV1WvGHbwg7eX9DiVpgeQSkaHrAzbSCF4b8Wgr8BpRqeRPpYiVr7fE1BzTziaGU1i4o27",
+      "price": 0.9462782214509351,
+      "backA": "862.262262",
+      "backB": "0.000000"
+    },
+    "rebalance": {
+      "tx": "3yQg9tnLLY49hwC1aXs3Zeq2oofJo373edqKhNp76vH3f8FwWW26ggbkbBvzkSMWkszd15VREFPjRnWavHYMMXj7",
+      "amountIn": "451.525589",
+      "expected": "425.327352",
+      "min": "421.074078",
+      "priceBefore": 0.9462782214509351,
+      "priceAfter": 0.9424042517300663
+    },
+    "open2": {
+      "tx": "4naCXQFRpQkpZ8eKwWEtyHHZW1guixQ9CCScZNzXKQPkWizsRmU7EBsQsEdTDutLKvaEoh7vqJSFgob79CqSVAvC",
+      "tickLower": -1080,
+      "tickUpper": -120,
+      "nft": "DREvofwddkwM5ubhAARpxeGvXXAx8XbELE3FFFdYhVX8",
+      "price": 0.9424042517300663,
+      "priceLower": 0.8976324433094303,
+      "priceUpper": 0.9880723056656174,
+      "putA": "439.378118",
+      "putB": "425.759476"
+    },
+    "close2": {
+      "tx": "T5F7QPgCwJeh6Xf3P66SNz6HyY7NWvcGK4FPPEuQcWBDEEtnEfVnSnYw1ZoQiTKKFEHp4NTLrrbJyLWqrSPGAhU",
+      "price": 0.9424042517300663,
+      "backA": "439.378117",
+      "backB": "425.759475"
+    },
+    "home": {
+      "tx": "J7mhhmcytesiyHP7JvY1Vdhgiua28aBFR5Gmr73YgBBkpz2MqWW9zoPpLcuWazX9R2zhcytsdZfcHTiSqGvbvmU",
+      "amountIn": "434.448443",
+      "expected": "458.887573",
+      "min": "454.298697",
+      "priceBefore": 0.9424042517300663,
+      "priceAfter": 0.9463514820817432
+    },
+    "exit": {
+      "tx": "Anoyg1LCVA1H7gtvKtwUWpgtgpxDZVmS4DPbS8RmoSJLmGYToVxHgYDmxszXgD9VgJwtsPMtJW4Y41J2XcpiJGC",
+      "got": "101.157017"
+    }
+  },
+  "program": "Aa8Ke2b7kmjTurhDeVpKDcu9svWQyLx4bsSqmxeAPhhV",
+  "vaultState": "HkiroSkczVPcABX3UsHBEWsG2g2q9aYswXHRTyybCZJ2",
+  "shareMint": "rK23HN9amLrUoVkH9xGMaAU59Ve3coabXXzfNHtocCr",
+  "tokenVault": "DJFRFnCsTstnoD48zWeSkpJZxZiFNDH2wteyfvUs9cKn",
+  "tokenVaultB": "6a973TK1cLGkUoHi5aZ7Juo1hznxGRVdsp7pqeRr9SXR",
+  "userCard": "282XrSoa1ZZHJwnHMKvxMgzUBxAfTLnvfruoBjHVUFZg"
+}

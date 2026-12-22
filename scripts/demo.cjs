@@ -92,7 +92,7 @@ async function send(instructions, signers = [], options = {}) {
   );
   tx.sign(admin, ...signers);
   const id = await connection.sendRawTransaction(tx.serialize(), { skipPreflight: !!options.mayFail });
-  const { value } = await connection.confirmTransaction({ signature: id, ...latest }, "confirmed");
+  const value = await connection.confirmTransaction({ signature: id, ...latest }, "confirmed").then((r) => r.value, (e) => { if (e?.InstructionError) return { err: e }; throw e; });
   if (value.err && !options.mayFail) throw new Error(`${id}: ${JSON.stringify(value.err)}`);
   return { tx: id, err: value.err };
 }
